@@ -704,6 +704,13 @@ pub(crate) async fn start_with_listener(postfix: &str, mut incoming: Incoming) {
     }
 }
 
+/// AfterSale fork: control pipe of the headless build (src/aftersale.rs).
+#[cfg(windows)]
+#[inline]
+fn is_aftersale_api_postfix(postfix: &str) -> bool {
+    cfg!(feature = "aftersale-headless") && postfix == "_aftersale"
+}
+
 pub async fn new_listener(postfix: &str) -> ResultType<Incoming> {
     let path = Config::ipc_path(postfix);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -721,7 +728,8 @@ pub async fn new_listener(postfix: &str) -> ResultType<Incoming> {
     let security_attrs = {
         #[cfg(windows)]
         {
-            if postfix == "_portable_service" {
+            // AfterSale fork: the control pipe gets the same current-user + SYSTEM ACL.
+            if postfix == "_portable_service" || is_aftersale_api_postfix(postfix) {
                 portable_service_listener_security_attributes()
             } else if is_windows_main_or_service_ipc(postfix) {
                 ipc_windows::listener_security_attributes()
@@ -739,7 +747,10 @@ pub async fn new_listener(postfix: &str) -> ResultType<Incoming> {
         Err(err) => {
             log::error!("Failed to set ipc{} security: {}", postfix, err);
             #[cfg(windows)]
-            if postfix == "_portable_service" || is_windows_main_or_service_ipc(postfix) {
+            if postfix == "_portable_service"
+                || is_windows_main_or_service_ipc(postfix)
+                || is_aftersale_api_postfix(postfix)
+            {
                 // Protected endpoints must not start with default ACLs.
                 return Err(err.into());
             }

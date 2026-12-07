@@ -48,6 +48,9 @@ mod trusted_devices;
 mod clipboard;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod core_main;
+// AfterSale fork: headless engine (connection manager without UI + control pipe).
+#[cfg(all(windows, feature = "aftersale-headless", not(feature = "flutter")))]
+pub mod aftersale;
 mod custom_server;
 mod lang;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

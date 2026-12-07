@@ -396,6 +396,9 @@ pub fn core_main() -> Option<CoreMainAction> {
             }
             #[cfg(windows)]
             crate::privacy_mode::restore_reg_connectivity(true, false);
+            // AfterSale fork: headless connection manager + control pipe in this process.
+            #[cfg(all(windows, feature = "aftersale-headless", not(feature = "flutter")))]
+            crate::aftersale::start_in_server();
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             {
                 crate::start_server(true, false);

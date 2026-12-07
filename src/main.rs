@@ -30,6 +30,13 @@ fn main() -> std::process::ExitCode {
     // as a non-zero process exit status for CLI callers.
     let exit_code = match crate::core_main::core_main() {
         Some(crate::core_main::CoreMainAction::StartUi(mut args)) => {
+            // AfterSale fork: the headless build has no UI (`--cm` runs a connection manager without window).
+            #[cfg(all(windows, feature = "aftersale-headless"))]
+            {
+                let _ = &mut args;
+                crate::aftersale::start_ui(&args);
+            }
+            #[cfg(not(all(windows, feature = "aftersale-headless")))]
             ui::start(&mut args);
             std::process::ExitCode::SUCCESS
         }
