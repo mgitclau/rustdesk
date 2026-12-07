@@ -875,6 +875,8 @@ pub async fn start_ipc<T: InvokeUiCM>(cm: ConnectionManager<T>) {
             log::error!("Failed to start cm ipc server: {}", err);
         }
     }
+    // AfterSale fork: the headless CM runs inside the `--server` process; quitting would end the server.
+    #[cfg(not(feature = "aftersale-headless"))]
     quit_cm();
 }
 

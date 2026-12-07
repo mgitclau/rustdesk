@@ -269,6 +269,17 @@ struct Request {
     password: String,
 }
 
+/// `keys_confirmed` is keyed like `RendezvousMediator::get_host_prefix` (private there): the whole `ip:port` for an
+/// IPv4 address, only the first label for a host name (`rd.example.com:21116` -> `rd`).
+fn host_key_confirmed(host: &str) -> bool {
+    if host.is_empty() {
+        return false;
+    }
+    let first = host.split('.').next().unwrap_or(host);
+    let prefix = if first.parse::<i32>().is_ok() { host } else { first };
+    Config::get_host_key_confirmed(host) || Config::get_host_key_confirmed(prefix)
+}
+
 fn err(msg: &str) -> String {
     serde_json::json!({ "ok": false, "error": msg }).to_string()
 }
@@ -297,7 +308,7 @@ fn handle(line: &str, token: &str) -> String {
                 "online": online_state > 0,
                 "online_state": online_state,
                 "key_confirmed": Config::get_key_confirmed(),
-                "host_key_confirmed": !req.host.is_empty() && Config::get_host_key_confirmed(&req.host),
+                "host_key_confirmed": host_key_confirmed(&req.host),
                 "elevated": crate::platform::is_elevated(None).unwrap_or(false),
                 "cm_in_server": CM_IN_SERVER.load(Ordering::SeqCst),
                 "clients": clients,
